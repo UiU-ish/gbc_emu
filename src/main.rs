@@ -1,8 +1,10 @@
 mod bus;
 mod cartridge;
+mod cpu;
 
 use bus::Bus;
 use cartridge::Cartridge;
+use cpu::CPU;
 use std::env;
 use std::process::exit;
 
@@ -35,4 +37,11 @@ fn main() {
     println!("{:#04X}", bus.read(0xC000)); // 0x42
     println!("{:#04X}", bus.read(0xFF80)); // 0x99
     println!("{:#04X}", bus.read(0xD000)); // 0x00
+
+    let mut cpu = CPU::new();
+    println!("PC inicial: {:#06X}", cpu.pc);
+    for _ in 0..5 {
+        cpu.step(&bus);
+    }
+    println!("PC final: {:#06X}", cpu.pc);
 }
