@@ -25,6 +25,12 @@ impl Bus {
             0x0000..=0x7FFF => self.cart.rom[addr as usize],
             0xC000..=0xCFFF => self.wram[0][(addr - 0xC000) as usize],
             0xD000..=0xDFFF => self.wram[self.wram_bank][(addr - 0xD000) as usize],
+
+            // echo_ram beheavior, nintendo says
+            // that using 0xE000-0xFDFF is
+            // prohibited so this must be a
+            // mirror of C0000-DDFF
+            0xE000..=0xFDFF => self.read(addr - 0x2000),
             0xFF80..=0xFFFE => self.hram[(addr - 0xFF80) as usize],
             _ => 0xFF,
         }
@@ -36,6 +42,8 @@ impl Bus {
         match addr {
             0xC000..=0xCFFF => self.wram[0][(addr - 0xC000) as usize] = value,
             0xD000..=0xDFFF => self.wram[self.wram_bank][(addr - 0xD000) as usize] = value,
+            // echo_ram beheavior
+            0xE000..=0xFDFF => self.write(addr - 0x2000, value),
             0xFF80..=0xFFFE => self.hram[(addr - 0xFF80) as usize] = value,
             _ => (),
         }
