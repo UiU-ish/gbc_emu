@@ -1,6 +1,7 @@
 mod bus;
 mod cartridge;
 
+use bus::Bus;
 use cartridge::Cartridge;
 use std::env;
 use std::process::exit;
@@ -24,4 +25,14 @@ fn main() {
     println!("Rom size: {} KiB", cart.header.rom_size_kib());
     println!("Ram in-cartridge: {}", cart.header.ram_size_str());
     println!("Country code: {}", cart.header.country_str());
+
+    let mut bus = Bus::new(cart);
+
+    // Read-write tests
+    println!("0x0134 -> {:#04X}", bus.read(0x0134));
+    bus.write(0xC000, 0x42);
+    bus.write(0xFF80, 0x99);
+    println!("{:#04X}", bus.read(0xC000)); // 0x42
+    println!("{:#04X}", bus.read(0xFF80)); // 0x99
+    println!("{:#04X}", bus.read(0xD000)); // 0x00
 }
