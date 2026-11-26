@@ -16,7 +16,7 @@ impl RomHeader {
         match self.gbc_flag {
             0x80 => "GBC enhanced",
             0xC0 => "GBC only",
-            _ => "Non-GBC or standar GB game",
+            _ => "Non-GBC or standard GB game",
         }
     }
 
@@ -30,11 +30,12 @@ impl RomHeader {
             0x06 => "MBC2+BATTERY",
             0x08 => "ROM+RAM",
             0x09 => "ROM+RAM+BATTERY",
-            0x0B => "MMMM01",
-            0x0C => "MMMM01+RAM",
-            0x0D => "MMMM01+RAM+BATTERY",
+            0x0B => "MMM01",
+            0x0C => "MMM01+RAM",
+            0x0D => "MMM01+RAM+BATTERY",
             0x0F => "MBC3+TIMER+BATTERY",
-            0x10 => "MBC3",
+            0x10 => "MBC3+TIMER+RAM+BATTERY",
+            0x11 => "MBC3",
             0x12 => "MBC3+RAM",
             0x13 => "MBC3+RAM+BATTERY",
             0x19 => "MBC5",
@@ -49,7 +50,7 @@ impl RomHeader {
             0xFD => "BANDAI TAMA5",
             0xFE => "HuC3",
             0xFF => "HuC1+RAM+BATTERY",
-            _ => "Unknow cartridge type",
+            _ => "Unknown cartridge type",
         }
     }
     pub fn rom_size_kib(&self) -> usize {
@@ -64,7 +65,7 @@ impl RomHeader {
             0x03 => "32 KiB (4 banks of 8 KiB each)",
             0x04 => "128 KiB (16 banks of 8 KiB each)",
             0x05 => "64 KiB (8 banks of 8 KiB each)",
-            _ => "Unknow ram size",
+            _ => "Unknown ram size",
         }
     }
 
@@ -86,12 +87,12 @@ impl Cartridge {
     pub fn load<P: AsRef<Path>>(path: P) -> Result<Self, String> {
         let rom = fs::read(path).map_err(|e| format!("Cannot open game ROM: {e}"))?;
 
-        if rom.len() < 0x14B {
+        if rom.len() < 0x150 {
             return Err("ROM too small to contain header".to_string());
         }
 
         let is_cgb = rom[0x143] == 0x80 || rom[0x143] == 0xC0;
-        let title_end = if is_cgb { 0x13F } else { 0x143 };
+        let title_end = if is_cgb { 0x13F } else { 0x144 };
 
         let title = str::from_utf8(&rom[0x134..title_end])
             .unwrap_or("INVALID")

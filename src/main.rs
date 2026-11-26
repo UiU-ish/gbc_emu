@@ -1,3 +1,4 @@
+mod bus;
 mod cartridge;
 
 use cartridge::Cartridge;
@@ -8,7 +9,7 @@ fn main() {
     let args: Vec<String> = env::args().collect();
 
     if args.len() < 2 {
-        eprintln!("[Usage] - {} <game_path>.", args[0]);
+        eprintln!("Usage - {} <game_path>.", args[0]);
         exit(1);
     }
 
@@ -20,7 +21,7 @@ fn main() {
     println!("Title: {}", cart.header.title);
     println!("Mode: {}", cart.header.mode_str());
     println!("Cartridge Type: {}", cart.header.cartridge_type_str());
-    println!("Rom size: {}", cart.header.rom_size_kib());
+    println!("Rom size: {} KiB", cart.header.rom_size_kib());
     println!("Ram in-cartridge: {}", cart.header.ram_size_str());
     println!("Country code: {}", cart.header.country_str());
 }
