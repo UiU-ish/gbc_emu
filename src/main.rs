@@ -28,12 +28,12 @@ fn main() {
     println!("Ram in-cartridge: {}", cart.header.ram_size_str());
     println!("Country code: {}", cart.header.country_str());
 
-    let mut bus = Bus::new(cart);
+    let bus = Bus::new(cart);
 
-    let mut cpu = CPU::new();
+    let mut cpu = CPU::new(bus);
     println!("PC inicial: {:#06X}", cpu.pc);
     for _ in 0..100 {
-        cpu.step(&mut bus);
+        cpu.step();
     }
     println!("PC final: {:#06X}", cpu.pc);
 }
