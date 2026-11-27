@@ -30,18 +30,10 @@ fn main() {
 
     let mut bus = Bus::new(cart);
 
-    // Read-write tests
-    println!("0x0134 -> {:#04X}", bus.read(0x0134));
-    bus.write(0xC000, 0x42);
-    bus.write(0xFF80, 0x99);
-    println!("{:#04X}", bus.read(0xC000)); // 0x42
-    println!("{:#04X}", bus.read(0xFF80)); // 0x99
-    println!("{:#04X}", bus.read(0xD000)); // 0x00
-
     let mut cpu = CPU::new();
     println!("PC inicial: {:#06X}", cpu.pc);
-    for _ in 0..5 {
-        cpu.step(&bus);
+    for _ in 0..100 {
+        cpu.step(&mut bus);
     }
     println!("PC final: {:#06X}", cpu.pc);
 }

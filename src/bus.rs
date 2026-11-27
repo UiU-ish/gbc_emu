@@ -22,17 +22,20 @@ impl Bus {
         }
     }
 
-    // addr can be as big as 0xFFFF and we have i.e arrays like
-    // hram of only 0x7F positions, so we must add a offset (addr - offset)
-
     pub fn read(&self, addr: u16) -> u8 {
+        //if boot is enable we check first if the emulator is trying to read the boot
+        //reserved addreses in the boot process
         if self.boot_enabled {
             match addr {
                 0x0000..=0x00FF => return self.boot_rom[addr as usize],
-                0x0200..=0x08FF => return self.boot_rom[(addr - 0x0100) as usize],
+                0x0200..=0x08FF => return self.boot_rom[(addr) as usize],
                 _ => {}
             }
         }
+
+        // addr can be as big as 0xFFFF and we have i.e arrays like
+        // hram of only 0x7F positions, so we must add a offset (addr - offset)
+
         match addr {
             0x0000..=0x7FFF => self.cart.rom[addr as usize],
             0xC000..=0xCFFF => self.wram[0][(addr - 0xC000) as usize],
