@@ -84,6 +84,9 @@ impl CPU {
         self.pc = self.pc.wrapping_add(1);
         byte
     }
+    fn fetch8_signed(&mut self) -> i8 {
+        self.fetch8() as i8
+    }
     fn fetch16(&mut self) -> u16 {
         let lo = self.fetch8() as u16;
         let hi = self.fetch8() as u16;
@@ -94,6 +97,23 @@ impl CPU {
         self.bus.write(self.sp, (value >> 8) as u8);
         self.sp = self.sp.wrapping_sub(1);
         self.bus.write(self.sp, value as u8);
+    }
+    fn pop16(&mut self) -> u16 {
+        let lo = self.bus.read(self.sp) as u16;
+        self.sp = self.sp.wrapping_add(1);
+        let hi = self.bus.read(self.sp) as u16;
+        self.sp = self.sp.wrapping_add(1);
+        (hi << 8) | lo
+    }
+}
+
+// ========== Helpers =========
+
+impl CPU {
+    fn set_dec_flags(&mut self, original: u8, result: u8) {
+        self.registers.set_flag(FLAG_Z, result == 0);
+        self.registers.set_flag(FLAG_N, true);
+        self.registers.set_flag(FLAG_H, (original & 0x0F) == 0x00);
     }
 }
 
@@ -109,6 +129,21 @@ impl CPU {
         self.push16(self.pc);
         self.pc = addr;
     }
+    fn jr_z_e8(&mut self) {
+        let jump_offset = self.fetch8_signed();
+        if self.registers.get_flag(FLAG_Z) {
+            self.pc = (self.pc as i32 + jump_offset as i32) as u16;
+        }
+    }
+    fn jr_nz_e8(&mut self) {
+        let jump_offset = self.fetch8_signed();
+        if !self.registers.get_flag(FLAG_Z) {
+            self.pc = (self.pc as i32 + jump_offset as i32) as u16;
+        }
+    }
+    fn ret(&mut self) {
+        self.pc = self.pop16();
+    }
 }
 
 // ========== 8-bit load instructions ==========
@@ -118,6 +153,12 @@ impl CPU {
         let addr = self.registers.get_hl();
         self.bus.write(addr, self.registers.a);
         self.registers.set_hl(addr.wrapping_add(1));
+    }
+    fn ld_h_n8(&mut self) {
+        self.registers.h = self.fetch8();
+    }
+    fn ld_c_n8(&mut self) {
+        self.registers.c = self.fetch8();
     }
 }
 
@@ -143,6 +184,16 @@ impl CPU {
         self.registers.set_flag(FLAG_H, false);
         self.registers.set_flag(FLAG_C, false);
     }
+    fn dec_c(&mut self) {
+        let original = self.registers.c;
+        self.registers.c = original.wrapping_sub(1);
+        self.set_dec_flags(original, self.registers.c);
+    }
+    fn cpl(&mut self) {
+        self.registers.a = !self.registers.a;
+        self.registers.set_flag(FLAG_H, true);
+        self.registers.set_flag(FLAG_N, true);
+    }
 }
 
 // ========== 16-bit Arithmetic / logical instructions ==========
@@ -160,17 +211,24 @@ impl CPU {
         let opcode: u8 = self.fetch8();
         match opcode {
             0x00 => {}
+            0x0D => self.dec_c(),
+            0x0E => self.ld_c_n8(),
+            0x20 => self.jr_nz_e8(),
             0x21 => self.ld_hl_n16(),
             0x22 => self.ld_hli_a(),
+            0x26 => self.ld_h_n8(),
+            0x28 => self.jr_z_e8(),
+            0x2F => self.cpl(),
             0x31 => self.ld_sp_n16(),
             0xAF => self.xor_a_a(),
+            0xC9 => self.ret(),
             0xCB => {
                 let cb_opcode: u8 = self.fetch8();
                 match cb_opcode {
                     0x6C => {
                         let is_bit_set = ((self.registers.h >> 5) & 1) == 1;
-                        self.registers.set_flag(FLAG_Z, !is_bit_set);
                         self.registers.set_flag(FLAG_N, false);
+                        self.registers.set_flag(FLAG_Z, !is_bit_set);
                         self.registers.set_flag(FLAG_H, true);
                     }
                     _ => panic!("Opcode no implementado (cb family): {:#04X}", cb_opcode),

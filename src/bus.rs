@@ -2,6 +2,8 @@ use crate::cartridge::Cartridge;
 
 pub struct Bus {
     wram: [[u8; 0x1000]; 8],
+    vram: [[u8; 0x2000]; 2],
+    vram_bank: usize,
     wram_bank: usize,
     hram: [u8; 0x7F],
     cart: Cartridge,
@@ -15,7 +17,9 @@ impl Bus {
         Bus {
             cart,
             wram: [[0; 0x1000]; 8],
+            vram: [[0; 0x2000]; 2],
             wram_bank: 1,
+            vram_bank: 0,
             hram: [0; 0x7F],
             boot_rom,
             boot_enabled: true,
@@ -38,6 +42,7 @@ impl Bus {
 
         match addr {
             0x0000..=0x7FFF => self.cart.rom[addr as usize],
+            0x8000..=0x9FFF => self.vram[self.vram_bank][(addr - 0x8000) as usize],
             0xC000..=0xCFFF => self.wram[0][(addr - 0xC000) as usize],
             0xD000..=0xDFFF => self.wram[self.wram_bank][(addr - 0xD000) as usize],
 
@@ -58,6 +63,7 @@ impl Bus {
             self.boot_enabled = false;
         }
         match addr {
+            0x8000..=0x9FFF => self.vram[self.vram_bank][(addr - 0x8000) as usize] = value,
             0xC000..=0xCFFF => self.wram[0][(addr - 0xC000) as usize] = value,
             0xD000..=0xDFFF => self.wram[self.wram_bank][(addr - 0xD000) as usize] = value,
             // echo_ram behavior

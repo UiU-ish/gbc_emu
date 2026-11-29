@@ -32,7 +32,7 @@ fn main() {
 
     let mut cpu = CPU::new(bus);
     println!("PC inicial: {:#06X}", cpu.pc);
-    for _ in 0..100 {
+    for _ in 0..100000 {
         cpu.step();
     }
     println!("PC final: {:#06X}", cpu.pc);
